@@ -4,7 +4,7 @@ A live cricket match centre. Every ball reaches every fan within a second, and a
 
 The match is simulated and never stops, so there is always something to watch.
 
-- **Live:** the link goes here after the first deploy
+- **Live:** https://krikbuzz-live-jol2.onrender.com
 - **How it works:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Test logins
