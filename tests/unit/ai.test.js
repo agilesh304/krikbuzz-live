@@ -7,8 +7,9 @@ import { findProblem, numbersIn } from '../../server/ai/guard.js';
 import { createLLM } from '../../server/ai/llm.js';
 import { createModeration, isAbusive } from '../../server/ai/moderation.js';
 import { createSummary } from '../../server/ai/summary.js';
-import { applyBall, bowl, startGame } from '../../server/simulator.js';
+import { bowl } from '../../server/simulator.js';
 import { buildInnings } from '../../shared/cricket.js';
+import { applyBall, startGame } from '../../shared/state.js';
 import { surname } from '../../shared/teams.js';
 import { seededRandom } from '../helpers.js';
 

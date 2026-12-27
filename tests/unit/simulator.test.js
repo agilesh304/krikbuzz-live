@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyBall, bowl, startGame } from '../../server/simulator.js';
+import { bowl } from '../../server/simulator.js';
+import { applyBall, startGame } from '../../shared/state.js';
 import { buildInnings, buildResult } from '../../shared/cricket.js';
 import { seededRandom } from '../helpers.js';
 

@@ -1,10 +1,7 @@
-// The ball simulator. Two pure functions:
-//   bowl(state)            decides what happens next
-//   applyBall(state, ball) works out where the game stands afterwards
-// After a restart the engine feeds the stored balls back through applyBall,
-// so a resumed match is in exactly the state it was in before.
+// The ball simulator. bowl(state) decides what happens on the next ball.
+// It changes nothing: shared/state.js works out where that leaves the game.
 import { TEAMS } from '../shared/teams.js';
-import { BALLS_PER_OVER, isInningsOver, oversText } from '../shared/cricket.js';
+import { oversText } from '../shared/cricket.js';
 
 const ZONES = ['fine leg', 'square leg', 'midwicket', 'long on', 'straight', 'long off', 'cover', 'point', 'third'];
 const MAX_OVERS_PER_BOWLER = 4;
@@ -13,21 +10,6 @@ const MAX_OVERS_PER_BOWLER = 4;
 export const FORCED = ['dot', '1', '2', '3', '4', '6', 'wicket', 'wide', 'noball'];
 
 const pick = (list, random) => list[Math.floor(random() * list.length)];
-
-function startInnings(innings, batting, bowling, target) {
-  return {
-    innings, batting, bowling, target,
-    score: 0, wickets: 0, legalBalls: 0,
-    over: 0, legalInOver: 0,
-    striker: TEAMS[batting].players[0],
-    nonStriker: TEAMS[batting].players[1],
-    nextBatter: 2,
-    bowler: null, lastBowler: null, oversBowled: {},
-    freeHit: false, finished: false,
-  };
-}
-
-export const startGame = (teamA, teamB) => startInnings(1, teamA, teamB, null);
 
 /** Fewest overs first, never two in a row, never more than four each. */
 function chooseBowler(state, random) {
@@ -103,41 +85,4 @@ export function bowl(state, random = Math.random, forced = null) {
     overs: oversText(legalBalls),
     target: state.target,
   };
-}
-
-export function applyBall(state, ball) {
-  const next = {
-    ...state,
-    score: ball.score,
-    wickets: ball.wickets,
-    legalBalls: ball.legalBalls,
-    legalInOver: state.legalInOver + (ball.legal ? 1 : 0),
-    bowler: ball.bowler,
-    // a free hit stays on if the free hit itself was a wide or no-ball
-    freeHit: ball.extraType === 'noball' || (state.freeHit && !ball.legal),
-  };
-  const swapEnds = () => { [next.striker, next.nonStriker] = [next.nonStriker, next.striker]; };
-
-  if (isInningsOver(ball)) {
-    if (ball.innings === 2) return { ...next, finished: true };
-    return startInnings(2, state.bowling, state.batting, ball.score + 1);
-  }
-
-  // The one-run penalty for a wide or no-ball isn't run, so it never swaps ends.
-  const runsRun = ball.extraType === 'legbye' ? ball.extras : ball.batRuns;
-  if (runsRun % 2 === 1) swapEnds();
-  if (ball.wicket) {
-    next.striker = TEAMS[state.batting].players[state.nextBatter];
-    next.nextBatter = state.nextBatter + 1;
-  }
-
-  if (next.legalInOver === BALLS_PER_OVER) {
-    swapEnds();
-    next.over += 1;
-    next.legalInOver = 0;
-    next.oversBowled = { ...state.oversBowled, [ball.bowler]: (state.oversBowled[ball.bowler] ?? 0) + 1 };
-    next.lastBowler = ball.bowler;
-    next.bowler = null;
-  }
-  return next;
 }

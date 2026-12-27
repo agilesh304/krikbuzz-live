@@ -1,6 +1,7 @@
 // Bowls the balls of one match, on time and one at a time.
 import { randomUUID } from 'node:crypto';
-import { applyBall, bowl, startGame } from './simulator.js';
+import { applyBall, startGame } from '../shared/state.js';
+import { bowl } from './simulator.js';
 import { loadBalls, saveBall } from './ball-store.js';
 import { plainLine } from '../shared/lines.js';
 
