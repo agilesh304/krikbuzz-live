@@ -4,6 +4,7 @@
 //                         process. It lets anyone run the app and the tests
 //                         without installing anything.
 // `query` returns the rows directly.
+import { randomBytes } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
 
@@ -27,9 +28,19 @@ function openPostgres(databaseUrl) {
   });
   // Without this listener a dropped idle connection would crash the process.
   pool.on('error', (error) => console.error('[db] idle connection failed:', error.message));
+  // A statement with a name is sent to Postgres once per connection. After that
+  // only its values travel. The same few statements run every second, all month,
+  // and the free host allows 5 GB of traffic. The random part keeps this server's
+  // names apart from another's if a pooler hands us a connection it used before.
+  const names = new Map();
+  const prefix = randomBytes(4).toString('hex');
+  const nameOf = (text) => {
+    if (!names.has(text)) names.set(text, `${prefix}_${names.size}`);
+    return names.get(text);
+  };
   return {
     kind: 'postgres',
-    query: async (text, params) => (await pool.query(text, params)).rows,
+    query: async (text, values) => (await pool.query({ name: nameOf(text), text, values })).rows,
     exec: (sql) => pool.query(sql),
     close: () => pool.end(),
   };

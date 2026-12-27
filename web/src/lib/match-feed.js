@@ -12,6 +12,7 @@ import { api } from './api.js';
 const STITCH_MS = 120;          // one missed ball at a time...
 const MAX_STEPS = 20;           // ...but never more than this many steps
 const SILENCE_MS = 12_000;      // the server says something every 5 s
+const HIDDEN_MS = 5 * 60_000;   // a tab nobody looks at stops listening after this
 const MOMENT_MS = 2_200;
 const BIG_MOMENT_MS = 6_000;
 const MAX_CHAT = 100;
@@ -75,6 +76,7 @@ export class MatchFeed {
     clearTimeout(this.retryTimer);
     clearTimeout(this.queueTimer);
     clearTimeout(this.momentTimer);
+    clearTimeout(this.sleepTimer);
     this.closeSocket();
   }
 
@@ -143,10 +145,21 @@ export class MatchFeed {
     this.set({ retryAt: null });
     this.connect();
   };
+  /** A forgotten tab would use up the fan's data, and the server's, all day long. */
+  sleep = () => {
+    this.asleep = true;
+    clearTimeout(this.retryTimer);
+    this.closeSocket();
+  };
   /** Phones freeze pages in the background, so check the line when the fan is back. */
   onVisible = () => {
-    if (document.visibilityState !== 'visible') return;
-    if (this.state.status === 'offline') this.retryNow();
+    clearTimeout(this.sleepTimer);
+    if (document.visibilityState !== 'visible') {
+      this.sleepTimer = setTimeout(this.sleep, HIDDEN_MS);
+    } else if (this.asleep) {
+      this.asleep = false;
+      this.load();
+    } else if (this.state.status === 'offline') this.retryNow();
     else if (this.socket && Date.now() - this.heardAt > SILENCE_MS / 2) this.drop();
   };
 

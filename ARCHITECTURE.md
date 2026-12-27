@@ -147,6 +147,7 @@ Any number of servers can run, but only one may bowl. It holds a lease in Postgr
 | The browser works out the score from the balls | Live, replayed and offline scores all come from the same code | The first load fetches the whole game, about 10 KB compressed |
 | Calls are accepted for any over that hasn't started | The API stays simple to use | The app only offers the next over |
 | Commentary lines are reused | A ball every 2.5 s is about 34,000 a day, far beyond any free AI plan | The same wording can come round again. `commentarySource` says `ai-reused` when it does |
+| SQL statements are sent once and then reused by name, and a tab that has been hidden for 5 minutes stops listening | The free host allows 5 GB of outgoing traffic a month. The app itself needs about 1.2 GB, and each fan watching about 1.4 MB an hour | Coming back to a hidden tab loads the match again instead of replaying it |
 | Only the last 10 games keep their balls | The demo runs all month on a 500 MB database | Older games keep only their result, calls and points |
 | Login tokens last 7 days and can't be cancelled | No session table | The role is read from the database on each request, so taking away admin rights works at once |
 | Plain JavaScript, few libraries | Less to build and less to explain | Shapes are checked by tests, not by types |
