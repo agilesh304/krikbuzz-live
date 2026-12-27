@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openDatabase } from '../../server/db.js';
 import { createBus } from '../../server/bus.js';
-import { isUnbroken, startServer, until, wait } from '../helpers.js';
+import { firstWrongBall, isUnbroken, startServer, until, wait } from '../helpers.js';
+
+const ballsOf = (fan) => fan.messages.filter((message) => message.type === 'ball');
 
 test('a restarted server carries on from the next ball and scores what it missed', async (t) => {
   const db = await openDatabase({});
@@ -21,10 +23,7 @@ test('a restarted server carries on from the next ball and scores what it missed
   await until(() => fan.seqs.length > 20, 8_000, 'balls from the new server');
   assert.equal(fan.seqs[0], stored - 4);
   assert.ok(isUnbroken(fan.seqs));
-  const balls = fan.messages.filter((message) => message.type === 'ball');
-  balls.slice(1).forEach((next, index) => {
-    if (next.innings === balls[index].innings) assert.equal(next.score, balls[index].score + next.runs, 'the score carries on');
-  });
+  assert.equal(firstWrongBall(ballsOf(fan)), undefined, 'the score carries on');
   await until(async () => (await second.api('/matches/demo/predictions/me', { token })).body.predictions[0]?.points != null, 8_000, 'the call to be scored');
 });
 
@@ -67,6 +66,7 @@ test('two servers: one bowls, fans on both see every ball, and the other takes o
   const before = onA.seqs.at(-1);
   await until(() => onA.seqs.at(-1) > before + 10, 8_000, 'the first server to take over');
   assert.ok(isUnbroken(onA.seqs), 'nothing was lost in the handover');
+  assert.equal(firstWrongBall(ballsOf(onA)), undefined, 'both servers bowled the same match');
 });
 
 test('a server that starts in the middle of a game has every ball of it', async (t) => {
@@ -101,6 +101,7 @@ test('without Redis, fans on the server that no longer bowls still get every bal
   const handover = fan.seqs.at(-1);
   await until(() => fan.seqs.at(-1) > handover + 80, 9_000, 'balls bowled by the new server');
   assert.ok(isUnbroken(fan.seqs));
+  assert.equal(firstWrongBall(ballsOf(fan)), undefined);
 });
 
 test('with a real Redis, two servers share balls and the chat limit', { skip: !process.env.REDIS_URL }, async (t) => {
@@ -113,6 +114,7 @@ test('with a real Redis, two servers share balls and the chat limit', { skip: !p
   const onB = b.connect(0);
   await until(() => onA.seqs.length > 40 && onB.seqs.length > 40, 10_000, 'balls on both');
   assert.ok(isUnbroken(onA.seqs) && isUnbroken(onB.seqs));
+  assert.equal(firstWrongBall(ballsOf(onB)), undefined, 'both servers bowled the same match');
 
   const { token } = await a.signUp();
   const statuses = [];

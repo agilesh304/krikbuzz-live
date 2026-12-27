@@ -12,11 +12,14 @@ export const GAMES_KEPT = 10;
 
 export class LiveMatch {
   constructor({ db, bus, hub, match, intervalMs, random, afterBall }) {
-    Object.assign(this, { db, hub, match, afterBall });
+    Object.assign(this, { db, hub, match });
     this.log = new BallLog();
     this.engine = new Engine({
       db, match, log: this.log, intervalMs, random,
-      publish: (message) => bus.publish(message),
+      publish: (ball) => {
+        bus.publish(ball);     // runs receive() below, so the ball is in the log now
+        afterBall(this, ball); // only here, so only the server that bowled it does this
+      },
       follow: () => this.fillGap(),
     });
     this.fillingGap = false;
@@ -43,7 +46,6 @@ export class LiveMatch {
     }
     this.log.append(ball);
     this.hub.broadcastBall(ball);
-    if (this.engine.leading) this.afterBall(this, ball);
   }
 
   /** Redis doesn't promise delivery. A jump in seq shows a loss, and Postgres has the rest. */

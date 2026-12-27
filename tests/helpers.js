@@ -78,3 +78,12 @@ export async function startServer(overrides = {}) {
 }
 
 export const isUnbroken = (seqs) => seqs.every((seq, index) => index === 0 || seq === seqs[index - 1] + 1);
+
+/** The first ball whose score, wickets or ball count doesn't follow from the ball before it. */
+export const firstWrongBall = (balls) => balls.find((ball, index) => {
+  const before = balls[index - 1];
+  if (!before || before.game !== ball.game || before.innings !== ball.innings) return false;
+  return ball.score !== before.score + ball.runs
+    || ball.wickets !== before.wickets + (ball.wicket ? 1 : 0)
+    || ball.legalBalls !== before.legalBalls + (ball.legal ? 1 : 0);
+});

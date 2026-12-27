@@ -42,8 +42,8 @@ export class Engine {
     );
     const leading = Boolean(lease);
     if (leading && !this.leading) {
+      await this.sync(); // if this fails we aren't leading yet, and the next check tries again
       this.leading = true;
-      await this.sync();
       const midGame = this.log.last && !this.state.finished;
       if (this.match.loops || midGame) this.start();
     } else if (!leading && this.leading) {
@@ -55,13 +55,11 @@ export class Engine {
     if (!leading) await this.follow();
   }
 
-  /** Publishes stored balls we haven't seen, then works out where the game stands. */
+  /** Publishes stored balls we haven't seen. */
   async sync() {
     for (const ball of await loadBalls(this.db, this.match.id, this.log.lastSeq)) {
-      this.publish(ball);
+      if (ball.seq > this.log.lastSeq) this.publish(ball); // it may have come through Redis by now
     }
-    this.game = this.log.game;
-    this.state = this.log.currentGame().reduce(applyBall, startGame(this.match.teamA, this.match.teamB));
   }
 
   // ---- When ----
@@ -105,6 +103,15 @@ export class Engine {
 
   // ---- What ----
 
+  /**
+   * Where the game stands. It's added up from the balls every time and never kept.
+   * While one server takes over from another, both bowl for a moment. A kept copy
+   * would miss the other server's balls, and the score would jump back.
+   */
+  get state() {
+    return this.log.currentGame().reduce(applyBall, startGame(this.match.teamA, this.match.teamB));
+  }
+
   /** The timer and an admin can both ask for a ball. They're bowled in turn. */
   bowlNow(forced = null) {
     const result = this.turn.then(() => this.bowlOne(forced));
@@ -113,16 +120,18 @@ export class Engine {
   }
 
   async bowlOne(forced) {
-    if (this.state.finished) {
-      this.game += 1;
-      this.state = startGame(this.match.teamA, this.match.teamB);
+    let { state } = this;
+    let { game } = this.log;
+    if (state.finished) {
+      game += 1;
+      state = startGame(this.match.teamA, this.match.teamB);
     }
-    const outcome = bowl(this.state, this.random, forced);
+    const outcome = bowl(state, this.random, forced);
     const ball = {
       type: 'ball',
       matchId: this.match.id,
       seq: this.log.lastSeq + 1,
-      game: this.game,
+      game,
       ...outcome,
       ts: new Date().toISOString(),
       summary: plainLine(outcome),
@@ -142,7 +151,6 @@ export class Engine {
       }
       throw error;
     }
-    this.state = applyBall(this.state, ball);
     this.publish(ball);
     return ball;
   }

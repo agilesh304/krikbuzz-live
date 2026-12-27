@@ -133,6 +133,7 @@ Any number of servers can run, but only one may bowl. It holds a lease in Postgr
 
 - Redis pub/sub carries balls, chat and results to the other servers.
 - Pub/sub may lose messages. A jump in `seq` shows a loss, and the server fills it from Postgres.
+- During a takeover both servers may bowl for up to 3 s. The match still adds up: each ball is worked out from the balls before it, never from a separate copy of the score, and the primary key refuses a second ball with the same number.
 - If Redis is down or not used, the other servers read new balls from Postgres every 3 s. Balls still arrive, only later.
 - The chat limit counts in Redis when there is one, so it holds across servers.
 

@@ -95,4 +95,5 @@ What the AI got wrong on the way, and how it came to light:
 - The first plan was one model call per ball. Free plans allow a fraction of that, which is why lines are written with blanks and reused.
 - After a deploy without Redis, fans on the old server would have stopped getting balls until it closed. Found by reading the code again, fixed, and covered by a test.
 - A second server that started in the middle of a game could miss the balls bowled before it. Found by reading the start-up code after a test run on GitHub failed, fixed, and covered by a test.
+- With Redis, two servers could bowl from separate copies of the score while one took over from the other. The balls stopped adding up, and the match could get stuck at the end of an innings. The two-server test failed on GitHub and showed it. The score is now worked out from the balls every time, and the tests check that each ball follows from the one before.
 - On a fresh copy the server crashed at the first start, because a folder was missing. Found by running it from scratch.
