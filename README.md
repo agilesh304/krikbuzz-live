@@ -14,7 +14,7 @@ The match is simulated and never stops, so there is always something to watch.
 | Fan | `fan@krikbuzz.test` | `cricket-fan-2026` |
 | Admin | `admin@krikbuzz.test` | `cricket-admin-2026` |
 
-These are demo accounts, made to be shared. An admin can open the ball simulator from the home screen, or at `/match/demo/admin`.
+These work on your own copy, with the passwords set in `.env`. The fan login works on the live site too. **The live site has a different admin password, which isn't in this repo.** An admin can open the ball simulator from the home screen, or at `/match/demo/admin`.
 
 ## Run it
 
@@ -94,4 +94,5 @@ What the AI got wrong on the way, and how it came to light:
 - Two servers bowled the same ball number while one took over from the other. A test with two servers showed 17 rejected inserts. The primary key had stopped every one, and a server now steps down at the first.
 - The first plan was one model call per ball. Free plans allow a fraction of that, which is why lines are written with blanks and reused.
 - After a deploy without Redis, fans on the old server would have stopped getting balls until it closed. Found by reading the code again, fixed, and covered by a test.
+- A second server that started in the middle of a game could miss the balls bowled before it. Found by reading the start-up code after a test run on GitHub failed, fixed, and covered by a test.
 - On a fresh copy the server crashed at the first start, because a folder was missing. Found by running it from scratch.
