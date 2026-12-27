@@ -4,6 +4,8 @@ import { surname } from './teams.js';
 
 const toZone = (zone) => (zone === 'straight' ? 'down the ground' : `to ${zone}`);
 
+const RUNNING = { 1: 'takes a single', 2: 'runs two', 3: 'runs three' };
+
 export function plainLine(ball) {
   const batter = surname(ball.striker);
   const bowler = surname(ball.bowler);
@@ -23,6 +25,6 @@ export function plainLine(ball) {
   const where = toZone(ball.zone);
   if (ball.batRuns === 6) return `Six! ${batter} sends it ${where}.`;
   if (ball.batRuns === 4) return `Four! ${batter} finds the rope ${where}.`;
-  if (ball.batRuns === 0) return `${batter} plays it ${where}, no run.`;
-  return `${batter} plays it ${where} for ${ball.batRuns}.`;
+  if (ball.batRuns === 0) return `${batter} plays it ${where}. No run.`;
+  return `${batter} ${RUNNING[ball.batRuns]} ${where}.`;
 }
