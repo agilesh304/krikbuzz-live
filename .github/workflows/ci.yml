@@ -12,14 +12,19 @@ jobs:
         ports: ['6379:6379']
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
       - run: npm run test:unit
-      - run: npm run test:contract
+      # The second reporter puts failures on the page of the run, where anyone can read them.
+      - run: >-
+          node --test
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tests/github-reporter.js --test-reporter-destination=stdout
+          "tests/contract/*.test.js"
         env:
           REDIS_URL: redis://localhost:6379

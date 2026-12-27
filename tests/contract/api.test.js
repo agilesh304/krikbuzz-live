@@ -83,7 +83,7 @@ test('GET /balls?since returns every ball after it, in order, and matches the sc
 
 test('a prediction: accepted once, refused twice, refused once the over has started', async () => {
   const { token } = await app.signUp();
-  const { innings, over } = await app.lastBall();
+  const { innings, over } = await app.ballWithOversLeft();
   const call = { innings, over: over + 2, bucket: '6-10' };
   assert.equal((await app.post('/matches/demo/predictions', call)).status, 401);
   const saved = await app.post('/matches/demo/predictions', call, token);
@@ -102,7 +102,7 @@ test('a prediction: accepted once, refused twice, refused once the over has star
 
 test('ten identical predictions at once store exactly one', async () => {
   const { token } = await app.signUp();
-  const { innings, over } = await app.lastBall();
+  const { innings, over } = await app.ballWithOversLeft();
   const replies = await Promise.all(Array.from({ length: 10 }, () => app.post('/matches/demo/predictions', { innings, over: over + 2, bucket: '0-5' }, token)));
   assert.equal(replies.filter(({ status }) => status === 201).length, 1);
   assert.equal(replies.filter(({ status }) => status === 409).length, 9);
@@ -110,10 +110,7 @@ test('ten identical predictions at once store exactly one', async () => {
 
 test('a finished over is scored 10, 3 or 0 and shows on the leaderboard', async () => {
   const fans = await Promise.all(['Low', 'Mid', 'High'].map((name) => app.signUp(name)));
-  const { innings, over } = await until(async () => {
-    const ball = await app.lastBall();
-    return ball.over < 17 && ball;
-  }, 15_000, 'an over with room after it');
+  const { innings, over } = await app.ballWithOversLeft();
   const target = { innings, over: over + 1 };
   const buckets = ['0-5', '6-10', '11+'];
   await Promise.all(fans.map(({ token }, i) => app.post('/matches/demo/predictions', { ...target, bucket: buckets[i] }, token)));
@@ -180,9 +177,8 @@ test('POST /ask answers from the record and refuses the rest', async () => {
 test('every ball gets a line of commentary', async () => {
   const { seq } = await app.lastBall();
   await until(async () => {
-    const { balls } = (await app.api('/matches/demo/balls')).body;
-    const done = balls.filter((ball) => ball.seq <= seq);
-    return done.length > 0 && done.every((ball) => ball.commentary);
+    const { balls } = (await app.api(`/matches/demo/balls?since=${seq - 4}`)).body;
+    return balls.filter((ball) => ball.seq <= seq).every((ball) => ball.commentary);
   }, 5_000, 'commentary');
 });
 

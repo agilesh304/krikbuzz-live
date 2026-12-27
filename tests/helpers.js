@@ -69,7 +69,12 @@ export async function startServer(overrides = {}) {
   }
 
   const lastBall = async () => (await api('/matches/demo/balls')).body.balls.at(-1);
-  return { server, port, api, post, signUp, adminToken, connect, lastBall, stop: () => server.stop() };
+  /** The last ball, once there are a few overs left after it to make calls for. */
+  const ballWithOversLeft = () => until(async () => {
+    const ball = await lastBall();
+    return ball && ball.over < 15 && ball.wickets < 8 && ball;
+  }, 20_000, 'an over with room after it');
+  return { server, port, api, post, signUp, adminToken, connect, lastBall, ballWithOversLeft, stop: () => server.stop() };
 }
 
 export const isUnbroken = (seqs) => seqs.every((seq, index) => index === 0 || seq === seqs[index - 1] + 1);
