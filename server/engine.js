@@ -10,8 +10,8 @@ const RENEW_EVERY_MS = 3_000;
 const UNIQUE_VIOLATION = '23505';
 
 export class Engine {
-  constructor({ db, match, log, publish, intervalMs, random = Math.random }) {
-    Object.assign(this, { db, match, log, publish, intervalMs, random });
+  constructor({ db, match, log, publish, follow, intervalMs, random = Math.random }) {
+    Object.assign(this, { db, match, log, publish, follow, intervalMs, random });
     this.me = randomUUID();       // this server's name on the lease
     this.leading = false;         // true while this server is the one that bowls
     this.running = false;
@@ -50,6 +50,9 @@ export class Engine {
       this.leading = false;
       this.stop();
     }
+    // Redis brings the other server's balls at once. Without Redis, or while it's
+    // down, reading them from Postgres here keeps our fans at most 3 s behind.
+    if (!leading) await this.follow();
   }
 
   /** Publishes stored balls we haven't seen, then works out where the game stands. */

@@ -69,6 +69,19 @@ test('two servers: one bowls, fans on both see every ball, and the other takes o
   assert.ok(isUnbroken(onA.seqs), 'nothing was lost in the handover');
 });
 
+test('without Redis, fans on the server that no longer bowls still get every ball', async (t) => {
+  const db = await openDatabase({});
+  const old = await startServer({ db });
+  const fan = old.connect(0);
+  await until(() => fan.seqs.length > 5, 8_000, 'some balls');
+  const fresh = await startServer({ db }); // as in a deploy: both run for a while
+  t.after(async () => { await old.stop(); await fresh.stop(); await db.close(); });
+  await until(() => !old.server.matches.get('demo').engine.leading, 6_000, 'the old server to step down');
+  const handover = fan.seqs.at(-1);
+  await until(() => fan.seqs.at(-1) > handover + 80, 9_000, 'balls bowled by the new server');
+  assert.ok(isUnbroken(fan.seqs));
+});
+
 test('with a real Redis, two servers share balls and the chat limit', { skip: !process.env.REDIS_URL }, async (t) => {
   const db = await openDatabase({});
   const redisUrl = process.env.REDIS_URL;

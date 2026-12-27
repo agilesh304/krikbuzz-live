@@ -96,7 +96,7 @@ export function createApp({ db, matches, hub, limiter, auth, predictions, chat, 
     const question = String(req.body?.question ?? '').trim();
     if (!question) throw badRequest('Ask a question first.');
     if (question.length > 300) throw badRequest('Keep the question to 300 characters.');
-    const { ok, retryAfterMs } = await limiter.hit(`ask:${req.ip}`, 12, 60_000);
+    const { ok, retryAfterMs } = await limiter.hit(`ask:${req.ip}`, 30, 60_000);
     if (!ok) throw new HttpError(429, 'SLOW_DOWN', 'That was a lot of questions. Try again in a minute.', { retryAfterMs });
     const { log } = req.live;
     res.json({ ...await ask(question, log.currentGame()), asOf: { seq: log.lastSeq, overs: log.last?.overs ?? null } });

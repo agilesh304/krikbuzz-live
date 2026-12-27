@@ -56,7 +56,7 @@ export function createAuth({ db, limiter, jwtSecret }) {
     if (password.length < 8 || password.length > 200) throw badRequest('Use a password of at least 8 characters.');
     if (name.length > 40) throw badRequest('Use a name of 40 characters or fewer.');
 
-    const { ok } = await limiter.hit(`signup:${req.ip}`, 60, 10 * 60_000);
+    const { ok } = await limiter.hit(`signup:${req.ip}`, 300, 10 * 60_000);
     if (!ok) throw new HttpError(429, 'SLOW_DOWN', 'Too many sign-ups from here. Try again in a few minutes.');
 
     // The role is never taken from the request: everyone who signs up is a fan.
@@ -76,7 +76,7 @@ export function createAuth({ db, limiter, jwtSecret }) {
   router.post('/login', async (req, res) => {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '').slice(0, 200);
-    const { ok } = await limiter.hit(`login:${email}`, 20, 5 * 60_000);
+    const { ok } = await limiter.hit(`login:${email}`, 60, 5 * 60_000);
     if (!ok) throw new HttpError(429, 'SLOW_DOWN', 'Too many tries. Wait a few minutes and try again.');
 
     const [user] = await db.query('SELECT * FROM users WHERE email = $1', [email]);

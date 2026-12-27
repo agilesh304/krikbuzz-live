@@ -17,6 +17,7 @@ export class LiveMatch {
     this.engine = new Engine({
       db, match, log: this.log, intervalMs, random,
       publish: (message) => bus.publish(message),
+      follow: () => this.fillGap(),
     });
     this.fillingGap = false;
   }
