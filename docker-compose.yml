@@ -1,0 +1,26 @@
+# Two app servers, one Postgres and one Redis: `docker compose up --build`
+# Open http://localhost:3001 and http://localhost:3002. One of them bowls, and
+# both show every ball. Stop the one that bowls and the other takes over.
+x-app: &app
+  build: .
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  environment:
+    DATABASE_URL: postgres://postgres:local-only@postgres:5432/postgres
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: local-only-secret
+    DEMO_FAN_PASSWORD: cricket-fan-2026
+    DEMO_ADMIN_PASSWORD: cricket-admin-2026
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+services:
+  app1: { <<: *app, ports: ['3001:3000'] }
+  app2: { <<: *app, ports: ['3002:3000'] }
+  redis:
+    image: redis:7-alpine
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: local-only }
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U postgres'], interval: 2s, retries: 20 }
