@@ -4,6 +4,10 @@ import { TEAMS, surname } from '../shared/teams.js';
 import { plainLine } from '../shared/lines.js';
 import { HttpError, badRequest } from './errors.js';
 
+// The server sends a request to every address in the list, so only the push
+// services of real browsers are let in: Chrome, Firefox, Edge and Safari.
+const PUSH_SERVICE = /^https:\/\/([\w-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)\//;
+
 export function createPush({ db, vapid }) {
   const enabled = Boolean(vapid.publicKey && vapid.privateKey);
   if (enabled) setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
@@ -11,7 +15,7 @@ export function createPush({ db, vapid }) {
   async function subscribe(live, subscription) {
     if (!enabled) throw new HttpError(503, 'PUSH_OFF', 'Alerts are not set up on this server.');
     const { endpoint, keys } = subscription ?? {};
-    if (!/^https:\/\//.test(endpoint ?? '') || !keys?.p256dh || !keys?.auth) throw badRequest('That is not a push subscription.');
+    if (!PUSH_SERVICE.test(endpoint ?? '') || !keys?.p256dh || !keys?.auth) throw badRequest('That is not a push subscription.');
     await db.query(
       `INSERT INTO push_subscriptions (endpoint, match_id, game, subscription) VALUES ($1, $2, $3, $4)
        ON CONFLICT (endpoint) DO UPDATE SET match_id = EXCLUDED.match_id, game = EXCLUDED.game, subscription = EXCLUDED.subscription`,

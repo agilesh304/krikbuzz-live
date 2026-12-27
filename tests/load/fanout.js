@@ -1,12 +1,12 @@
 // Is the live feed fast and complete with 50 fans watching? Works on any address:
-//   npm run test:fanout -- https://your-app.example.com
+//   npm run test:fanout -- https://your-app.example.com        (add a number for more fans)
 // 50 clients watch 15 balls. Halfway, 10 of them drop out for three balls and
 // come back with their last seq. Every client must end up with every ball, once,
 // in order, and the last fan must see a ball within a second of the first.
 import WebSocket from 'ws';
 
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '');
-const [FANS, DROPPERS, BALLS] = [50, 10, 15];
+const [FANS, DROPPERS, BALLS] = [Number(process.argv[3] ?? 50), 10, 15];
 const arrivals = new Map();      // seq -> arrival times, one per fan that was connected
 const fans = Array.from({ length: FANS }, () => ({ seqs: [], since: null, socket: null }));
 
@@ -41,7 +41,7 @@ const untilSeq = async (seq) => { while (fans[0].since < seq) await new Promise(
 const { matches } = await (await fetch(`${base}/api/matches`)).json();
 const start = matches.find((match) => match.id === 'demo').lastSeq;
 fans.forEach((fan) => { fan.since = start; });
-await Promise.all(fans.map(connect));
+for (let i = 0; i < FANS; i += 100) await Promise.all(fans.slice(i, i + 100).map(connect));
 const rtt = await roundTrip(fans[0].socket);
 console.log(`${FANS} fans connected to ${base} after ball ${start}. Round trip ${rtt.toFixed(0)} ms.`);
 
