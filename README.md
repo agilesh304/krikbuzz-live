@@ -89,6 +89,8 @@ The endpoints and names are exactly those in the brief. These details aren't in 
 | Claude Code (Claude Opus 5.6) | Wrote the server, the web app, the tests and these documents, working from the brief and the mock-ups in `design/` |
 | Groq, Gemini and Mistral | Used by the running app for commentary, questions, summaries and moderation |
 
+The mock-ups in design/ were made by Claude in a separate chat on 27 December 2026, from my prompts. Claude wrote them as HTML, CSS and JavaScript, then imported them into Figma.
+
 What the AI got wrong on the way, and how it came to light:
 
 - Two servers bowled the same ball number while one took over from the other. A test with two servers showed 17 rejected inserts. The primary key had stopped every one, and a server now steps down at the first.
