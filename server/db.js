@@ -22,6 +22,10 @@ function openPostgres(databaseUrl) {
     connectionString: url.toString(),
     max: 5,
     connectionTimeoutMillis: 10_000,
+    // A ball that lands together with another query needs a second connection, and
+    // opening one takes about 0.4 s. The default closes spare ones after 10 s. With
+    // 60 s, those used at the end of each over are still open for the next.
+    idleTimeoutMillis: 60_000,
     // Hosted Postgres signs its certificate with its own authority, which Node
     // doesn't know. Traffic is encrypted, but the certificate isn't checked.
     ssl: isLocal ? false : { rejectUnauthorized: false },
