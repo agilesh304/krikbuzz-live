@@ -1,0 +1,32 @@
+import*as L from'./lib.mjs';const{n,ic,chip,bc,badge,status,tabs,ballSvg,stitchPath,line,ump,ALL,at,ov,BK}=L;
+export const S={};
+const A=at(16,3);
+export const rate=(r,l)=>(r/l*6).toFixed(2);
+export const SAY={
+ 229:'Six! Sripada meets 137 km/h and sends it over square leg.',228:'Sripada finds third, no run. Still 35 needed.',227:'Medak pushes to point and they take one.',226:'Gawas starts the over at 138 km/h and it is wide.',
+ 225:'Medak takes one to fine leg and keeps the strike.',224:'Sripada works it to cover for a single.',223:'Medak clips to midwicket for one.',222:'Medak finds square leg and runs two.',221:'Medak finds cover, no run.',
+ 230:'Four to point! Ten off two balls for Sripada.',231:'Sripada takes a single to point.',232:'Medak keeps the strike with one to point.',233:'Medak nudges to fine leg for one.',
+ 234:'Out! Sripada goes for long off and Munshi takes the catch.',235:'Four first ball! Yellapu beats point.',236:'Yellapu goes straight for one.',237:'Medak takes one to square leg.',238:'Yellapu finds square leg, no run. Seven off the over.'};
+const first=x=>x.split(' ')[1];
+export const feedBall=(b,cls='')=>`<div class="ball ${b.wicket||b.runs>=4?'big':''} ${cls}"${n('Feed ball')}>${bc(b)}<div class="txt"><div class="meta"><span class="row g8"><span class="b" style="color:var(--ink)">${b.over}.${b.ball}</span><span>${first(b.bowler)} to ${first(b.batter)}</span></span><span>${b.kmh} km/h</span></div><div class="say">${SAY[b.seq]||''}</div></div></div>`;
+export const get=(a,b)=>ALL.filter(x=>x.seq>=a&&x.seq<=b).reverse();
+export const overEnd=(o,runs,score,pick)=>`<div class="overend"${n('Over summary')}><span class="h3">Over ${o}: ${runs} runs</span>${pick!=null?`<span class="b" style="color:var(--field)">Your call +${L.pts(pick,runs)}</span>`:`<span class="muted">${score}</span>`}</div>`;
+
+/* one continuous seam: white on the ball, red down the page, broken where balls are missing */
+export const seamAll=(segs,{w=390,on='#FFFFFF',split=244,top=[[404,100],[236,92],[36,74],[36,206]]}={})=>{const H=segs.at(-1)[1];
+ return`<svg class="abs" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" fill="none"${n('Seam')}><path d="${stitchPath([top,line(36,206,split)])}" stroke="${on}" stroke-width="2" stroke-linecap="round"/>${segs.map(([y1,y2,c])=>c=='gap'?`<path d="M36 ${y1+6}V${y2}" stroke="#9AA2B8" stroke-width="2.500" stroke-dasharray="1 9" stroke-linecap="round"/>`:`<path d="${stitchPath([line(36,y1,y2)])}" stroke="${c||'#B5121B'}" stroke-width="2" stroke-linecap="round"/>`).join('')}</svg>`};
+export const pillLive=`<span class="pill"${n('Status pill / Live')}><span class="d"></span>Live</span>`;
+export const topbar=(color,pill,t='Falcons v Tides')=>`${status(color)}<div class="hbar"><a class="row"${n('Back to matches')}><span class="ib">${ic('back')}</span><span class="h3">${t}</span></a>${pill}</div>`;
+export function head(a,{fill,shade,pill=pillLive,on='#FFFFFF',color='#fff',title='Chasing 177',segs=[[244,764]],eq,H=322}={}){
+ const need=177-a.score,left=120-a.legal;
+ return`${ballSvg({h:360,cx:240,cy:-4,r:336,...(fill?{fill,shade}:{})})}${seamAll(segs,{on})}<header class="hero" style="color:${color};height:${H}px"${n('Scoreboard')}>${topbar(color,pill)}
+ <div class="hbody col"${n('Score block')}><div class="row" style="align-items:flex-end;gap:14px"><span class="score"${n('Score')}>${a.score}/${a.wkts}</span><div class="col" style="padding-bottom:2px"><span class="num" style="font-size:34px;line-height:32px"${n('Overs')}>${ov(a.legal)}</span><span class="sm">overs</span></div></div>
+ <div class="h2" style="margin-top:16px"${n('Equation')}>${eq||`${need} needed from ${left} balls`}</div><div class="row g16 sm" style="margin-top:2px"${n('Rates')}><span>${title}</span><span>Run rate ${rate(a.score,a.legal)}</span><span>Needs ${rate(need,left)}</span></div></div></header>`}
+export function strip(a,over){const bs=a.balls.filter(b=>b.innings==2&&b.over==over);const togo=6-bs.filter(b=>b.legal).length;return`<div class="over"${n('This over')}><span class="lbl h3">Over ${over+1}</span>${bs.map(b=>bc(b)).join('')}${Array.from({length:togo},()=>chip('next')).join('')}</div>`}
+export function track(pick,runs){const c=Array.from({length:12},(_,i)=>`<i class="${i<runs?'on':''} ${L.bucket(i==11?11:i)==pick||i==11&&pick==2?'z':''}"></i>`);return`<div class="track"${n('Your call tracker')}><div class="row sb sm"><span class="b">You called ${BK[pick]}</span><span class="muted">${runs} so far</span></div><div class="cells">${Array.from({length:14},(_,i)=>`<i class="${(i+1>=[0,6,11][pick]&&i+1<=[5,10,14][pick])?'z ':''}${i<runs?'on':''}"></i>`).join('')}</div></div>`}
+export function crease(a,s,ns,bw,trk=''){const p=x=>a.bat.find(y=>y.name.endsWith(x))||{r:0,b:0},q=a.bowl.find(y=>y.name.endsWith(bw));const c=(nm,v,on)=>`<div class="col f1"><span class="sm ${on?'b':'muted'}">${nm}</span><span class="h3">${v}</span></div>`;
+ return`<div class="crease"${n('At the crease')}>${c(s+'*',`${p(s).r} (${p(s).b})`,1)}${c(ns,`${p(ns).r} (${p(ns).b})`)}${c(bw,`${q.w}/${q.r} (${ov(q.l)})`)}</div>${trk}<div class="rule"></div>`}
+export const dock=(over,left,{off}={})=>`<section class="dock"${n('Next over call / '+(off?'Offline':'Open'))}><div class="row sb"><div class="col"><span class="h3">Over ${over}: how many runs?</span><span class="sm" style="color:#C9CFE2">${off?'You need a connection to call':'10 points, or 3 if you are one box out'}</span></div>${off?'':`<div class="col" style="align-items:flex-end;gap:5px"><div class="dots">${Array.from({length:6},(_,i)=>`<i class="${i<left?'':'u'}"></i>`).join('')}</div><span class="sm b">${left} ball${left==1?'':'s'} to call</span></div>`}</div><div class="opts">${BK.map(x=>`<button class="opt ${off?'no':''}"${n('Runs option / '+(off?'Disabled':'Default'))}>${x}</button>`).join('')}</div></section>`;
+export const dockDone=(over,pick)=>`<section class="dock"${n('Next over call / Called')} style="padding:12px 16px"><div class="row sb"><div class="col"><span class="h3">Over ${over}: you called ${BK[pick]}</span><span class="sm" style="color:#C9CFE2">One call per over, so this one is final</span></div><span class="tick">${ic('check',24,'#151A33')}</span></div></section>`;
+export const feed=(html)=>`<div class="feed"${n('Ball by ball')}>${html}</div>`;
+S.live=`<main class="phone"${n('02 Live')}>${head(A)}${strip(A,16)}${crease(A,'Sripada','Medak','Gawas',track(1,8))}${feed(get(226,229).map(x=>feedBall(x)).join(''))}${dock(18,3)}${tabs('live')}</main>`;
