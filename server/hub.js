@@ -25,7 +25,7 @@ export class Hub {
   }
 
   addMatch(live) {
-    this.rooms.set(live.match.id, { live, fans: new Set(), delivered: [], announced: 0 });
+    this.rooms.set(live.match.id, { live, fans: new Set(), delivered: [] });
   }
 
   attach(httpServer) {
@@ -101,12 +101,9 @@ export class Hub {
   fanCount(matchId) { return this.rooms.get(matchId).fans.size; }
   delivered(matchId) { return this.rooms.get(matchId).delivered; }
 
+  /** Also a heartbeat: a browser that hears nothing for a while knows its line is dead. */
   announceFans() {
-    for (const [matchId, room] of this.rooms) {
-      if (room.fans.size === room.announced) continue;
-      room.announced = room.fans.size;
-      this.broadcast(matchId, { type: 'fans', fans: room.fans.size });
-    }
+    for (const [matchId, { fans }] of this.rooms) this.broadcast(matchId, { type: 'fans', fans: fans.size });
   }
 
   /** A phone that loses signal doesn't say goodbye. No answer to a ping means it's gone. */

@@ -46,18 +46,20 @@ export function createAsk({ llm }) {
       console.warn(`[ask] answer rejected: ${problem}`);
       return showFacts(used, 'record');
     }
-    return { answerable: true, answer, facts: used.slice(0, MAX_FACTS_SHOWN).map(forApp), source: 'ai' };
+    return { answerable: true, answer, facts: forApp(used), source: 'ai' };
   };
 }
 
-const forApp = ({ id, title, value, detail, team, seqs }) => ({ id, title, value, detail, team, seqs: seqs.slice(-60) });
+/** The game's top scorer is also their team's top scorer. Show them once. */
+const isFirstOfItsKind = (fact, index, facts) =>
+  facts.findIndex((other) => other.title === fact.title && other.value === fact.value) === index;
+
+const forApp = (facts) => facts.filter(isFirstOfItsKind).slice(0, MAX_FACTS_SHOWN)
+  .map(({ id, title, value, detail, team, seqs }) => ({ id, title, value, detail, team, seqs: seqs.slice(-60) }));
 
 const refuse = () => ({ answerable: false, answer: REFUSAL, facts: [], source: 'record' });
 
-function showFacts(facts, source) {
-  const shown = facts.slice(0, MAX_FACTS_SHOWN);
-  return { answerable: true, answer: shown[0].text, facts: shown.map(forApp), source };
-}
+const showFacts = (facts, source) => ({ answerable: true, answer: facts[0].text, facts: forApp(facts), source });
 
 // ---- Without a model ----
 // Matches the question to facts by keyword. It understands less, but it can't

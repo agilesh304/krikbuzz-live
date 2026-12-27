@@ -4,7 +4,7 @@
 //                         process. It lets anyone run the app and the tests
 //                         without installing anything.
 // `query` returns the rows directly.
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
 
 export async function openDatabase({ databaseUrl, dataDir }) {
@@ -37,7 +37,8 @@ function openPostgres(databaseUrl) {
 
 async function openPglite(dataDir) {
   const { PGlite } = await import('@electric-sql/pglite');
-  const lite = await PGlite.create(dataDir); // undefined keeps it in memory
+  if (dataDir) await mkdir(dataDir, { recursive: true }); // without one it stays in memory
+  const lite = await PGlite.create(dataDir);
   return {
     kind: 'pglite',
     query: async (text, params) => (await lite.query(text, params)).rows,
