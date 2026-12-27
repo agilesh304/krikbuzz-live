@@ -37,7 +37,7 @@ export class LiveMatch {
   receive(ball) {
     const { lastSeq } = this.log;
     if (ball.seq <= lastSeq) return;
-    if (lastSeq > 0 && ball.seq > lastSeq + 1) {
+    if (ball.seq > lastSeq + 1) {
       this.fillGap().catch((error) => console.error('[match] gap not filled:', error.message));
       return;
     }

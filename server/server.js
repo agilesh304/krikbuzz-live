@@ -141,10 +141,12 @@ export async function createServer(config) {
       for (const row of await db.query('SELECT * FROM matches')) {
         const match = { id: row.id, teamA: row.team_a, teamB: row.team_b, loops: row.loops };
         const live = new LiveMatch({ db, bus, hub, match, intervalMs: config.ballIntervalMs, random: config.random, afterBall });
-        matches.set(match.id, live);
-        hub.addMatch(live);
         await live.load();
         await predictions.settle(live); // overs that finished while the server was down
+        // Only now can it take balls from other servers. Any that went by while it
+        // was loading show up as a gap, and gaps are filled from Postgres.
+        matches.set(match.id, live);
+        hub.addMatch(live);
       }
       await new Promise((resolve) => http.listen(port, resolve));
       for (const live of matches.values()) await live.engine.begin();

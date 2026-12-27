@@ -69,6 +69,27 @@ test('two servers: one bowls, fans on both see every ball, and the other takes o
   assert.ok(isUnbroken(onA.seqs), 'nothing was lost in the handover');
 });
 
+test('a server that starts in the middle of a game has every ball of it', async (t) => {
+  const db = await openDatabase({});
+  const [busA, busB] = await joinedBuses();
+  const a = await startServer({ db, bus: busA });
+  await until(async () => (await a.lastBall())?.seq > 10, 8_000, 'some balls');
+  // New balls reach the second server while it's still reading the earlier ones.
+  const slowDb = {
+    ...db,
+    async query(text, params) {
+      const rows = await db.query(text, params);
+      if (/FROM balls/.test(text)) await wait(150);
+      return rows;
+    },
+  };
+  const b = await startServer({ db: slowDb, bus: busB });
+  t.after(async () => { await b.stop(); await a.stop(); await db.close(); });
+  const { balls } = (await b.api('/matches/demo/balls')).body;
+  assert.equal(`${balls[0].innings} ${balls[0].over}.${balls[0].ball}`, '1 0.1', 'from the first ball');
+  assert.ok(isUnbroken(balls.map((ball) => ball.seq)));
+});
+
 test('without Redis, fans on the server that no longer bowls still get every ball', async (t) => {
   const db = await openDatabase({});
   const old = await startServer({ db });
